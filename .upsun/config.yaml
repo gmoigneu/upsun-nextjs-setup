@@ -1,0 +1,61 @@
+# Upsun configuration, generated using AI at: 2026-01-06T11:10:15+01:00
+# AI can make mistakes. Please modify this file to suit your needs.
+applications:
+  app:
+    type: nodejs:24
+
+    dependencies:
+      nodejs:
+        pnpm: "*"
+
+    build:
+      flavor: none
+
+    hooks:
+      build: |
+        set -ex
+        pnpm install
+        pnpm run build
+
+        # Move build artifacts to a temporary location to avoid conflict with the later mount.
+        mv .next .next-built
+
+      deploy: |
+        set -ex
+        # Symlink build artifacts (.next-built) into the existing mount (.next) during deployment.
+        touch .next/build-tree-id
+        if [ "$(< .next/build-tree-id)" != "$PLATFORM_TREE_ID" ]; then
+          cp -Rs $PWD/.next-built/* .next
+          echo -n "$PLATFORM_TREE_ID" > .next/build-tree-id
+        fi
+
+    web:
+      commands:
+        pre_start: |
+          # Wait for the deploy step to complete before starting the server.
+          touch .next/build-tree-id
+          if [ "$(< .next/build-tree-id)" != "$PLATFORM_TREE_ID" ]; then
+            echo >&2 "Waiting for deployment to complete"
+            while [ "$(< .next/build-tree-id)" != "$PLATFORM_TREE_ID" ]; do sleep 1; done
+          fi
+        start: pnpm run start -p "$PORT"
+
+      locations:
+        /:
+          root: public
+          passthru: true
+          expires: 1h
+          scripts: false
+
+    variables:
+      env:
+        NEXT_TELEMETRY_DISABLED: '1'
+
+    mounts:
+      .next:
+        source: storage
+
+routes:
+  https://{default}/:
+    type: upstream
+    upstream: app:http
