@@ -19,17 +19,8 @@ applications:
         pnpm install
         pnpm run build
 
-        # Move build artifacts to a temporary location to avoid conflict with the later mount.
-        mv .next .next-built
-
       deploy: |
         set -ex
-        # Symlink build artifacts (.next-built) into the existing mount (.next) during deployment.
-        touch .next/build-tree-id
-        if [ "$(< .next/build-tree-id)" != "$PLATFORM_TREE_ID" ]; then
-          cp -Rs $PWD/.next-built/* .next
-          echo -n "$PLATFORM_TREE_ID" > .next/build-tree-id
-        fi
 
     web:
       commands:
@@ -54,7 +45,7 @@ applications:
         NEXT_TELEMETRY_DISABLED: '1'
 
     mounts:
-      .next:
+      .next/cache:
         source: storage
 
 routes:
