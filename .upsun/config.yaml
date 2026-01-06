@@ -19,26 +19,11 @@ applications:
         pnpm install
         pnpm run build
 
-        mv .next/cache .next-cache
-
       deploy: |
         set -ex
-        # Symlink cache artifacts (.next-cache) into the existing mount (.next/cache) during deployment.
-        touch .next/cache/build-tree-id
-        if [ "$(< .next/build-tree-id)" != "$PLATFORM_TREE_ID" ]; then
-          cp -Rs $PWD/.next-cache/* .next/cache/
-          echo -n "$PLATFORM_TREE_ID" > .next/cache/build-tree-id
-        fi
 
     web:
       commands:
-        pre_start: |
-          # Wait for the deploy step to complete before starting the server.
-          touch .next/build-tree-id
-          if [ "$(< .next/cache/build-tree-id)" != "$PLATFORM_TREE_ID" ]; then
-            echo >&2 "Waiting for deployment to complete"
-            while [ "$(< .next/cache/build-tree-id)" != "$PLATFORM_TREE_ID" ]; do sleep 1; done
-          fi
         start: pnpm run start -p "$PORT"
 
       locations:
