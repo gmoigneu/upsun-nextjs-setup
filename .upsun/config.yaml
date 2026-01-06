@@ -14,8 +14,6 @@ applications:
     hooks:
       build: |
         set -ex
-        mkdir public/stories
-        cp -r stories/*.png public/stories/
         pnpm install
         pnpm run build
 
